@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1994 FXDWG 41mm Fork Rebuild &amp; Race Tech FEGV S3802 — 3D Interactive Guide</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --card: #111827;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #f59e0b;
+      --primary-foreground: #0f172a;
+      --border: #1e293b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; }
+    canvas { touch-action: none; user-select: none; -webkit-user-select: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shrink-0">
+        <span class="text-amber-500 font-bold text-sm">41</span>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-semibold truncate">1994 FXDWG 41mm Wide Glide Fork + Race Tech FEGV S3802</h1>
+        <p class="text-xs text-[var(--muted-foreground)] truncate">Interactive 3D Rebuild &amp; Gold Valve Emulator Instruction Viewer</p>
+      </div>
+    </div>
+
+    <!-- Spring Setup Toggle + Mode Pills -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5" role="group" aria-label="Spring setup">
+        <button id="btnSpringStock" class="px-2.5 py-1 rounded-md font-medium transition-colors">Stock Springs</button>
+        <button id="btnSpringProg" class="px-2.5 py-1 rounded-md font-medium transition-colors">Progressive / RT Springs</button>
+      </div>
+      <button id="btnCutaway" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium transition-colors">
+        Cutaway: ON
+      </button>
+      <button id="btnFlow" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium transition-colors">
+        Oil Flow: OFF
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+    <!-- 3D Viewport Column -->
+    <section class="lg:col-span-7 xl:col-span-8 relative flex flex-col min-h-[420px] lg:min-h-[600px] border-b lg:border-b-0 lg:border-r border-[var(--border)] bg-[var(--background)]">
+      <!-- Top-left floating status badges -->
+      <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1.5 pointer-events-none">
+        <span id="badgeStep" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--card)]/90 border border-[var(--border)] shadow-sm">
+          Step 1 / 10
+        </span>
+        <span id="badgeSpec" class="px-2.5 py-1 rounded-full text-xs bg-amber-500/15 text-amber-500 border border-amber-500/30 font-medium">
+          FEGV S3802 (31.00 mm OD)
+        </span>
+        <span id="badgeFlowMode" class="hidden px-2.5 py-1 rounded-full text-xs bg-sky-500/15 text-sky-400 border border-sky-500/30 font-medium">
+          Oil Flow Comparison
+        </span>
+      </div>
+
+      <!-- Top-right camera controls -->
+      <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+        <button id="btnZoomIn" title="Zoom In" class="w-8 h-8 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)] text-sm font-bold flex items-center justify-center">+</button>
+        <button id="btnZoomOut" title="Zoom Out" class="w-8 h-8 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)] text-sm font-bold flex items-center justify-center">−</button>
+        <button id="btnResetCam" title="Reset Camera" class="px-2.5 h-8 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] hover:border-[var(--primary)] text-xs font-medium">Reset View</button>
+      </div>
+
+      <!-- Canvas -->
+      <div class="relative flex-1 w-full min-h-[360px]">
+        <canvas id="forkCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <!-- Bottom Viewport Controls: Explode Slider + Oil Flow Toggle -->
+      <div class="border-t border-[var(--border)] bg-[var(--card)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="flex items-center gap-3 flex-1 min-w-[210px]">
+          <label for="explodeSlider" class="font-medium text-[var(--muted-foreground)] whitespace-nowrap">Explode View</label>
+          <input id="explodeSlider" type="range" min="0" max="100" value="25" class="w-full accent-[var(--primary)] cursor-pointer" />
+          <span id="explodeVal" class="font-mono tabular-nums w-9 text-right">25%</span>
+        </div>
+
+        <div id="flowCompareWrap" class="hidden flex items-center gap-2">
+          <span class="text-[var(--muted-foreground)]">Damper Mode:</span>
+          <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+            <button id="btnFlowStock" class="px-2 py-0.5 rounded font-medium">Stock (Restricted)</button>
+            <button id="btnFlowGold" class="px-2 py-0.5 rounded font-medium">Drilled + Gold Valve</button>
+          </div>
+        </div>
+
+        <div class="text-[var(--muted-foreground)] hidden sm:block">
+          Drag to orbit · Scroll to zoom · Click any part to inspect
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Instruction & Part Inspector Column -->
+    <aside class="lg:col-span-5 xl:col-span-4 flex flex-col bg-[var(--card)] min-h-0">
+      <!-- Tabs: Guided Steps vs Parts List -->
+      <div class="border-b border-[var(--border)] px-4 pt-2.5 flex items-center gap-4 text-xs font-medium">
+        <button id="tabSteps" class="pb-2.5 border-b-2 border-[var(--primary)] text-[var(--foreground)]">Step-by-Step Guide (10)</button>
+        <button id="tabParts" class="pb-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]">All 41mm Parts (15)</button>
+      </div>
+
+      <!-- Tab 1: Guided Steps -->
+      <div id="panelSteps" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Step Navigation -->
+        <div class="flex items-center justify-between gap-2">
+          <button id="btnPrevStep" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium disabled:opacity-40">← Prev</button>
+          <button id="btnPlayPause" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">▶ Auto-Play</button>
+          <button id="btnNextStep" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium disabled:opacity-40">Next →</button>
+        </div>
+
+        <!-- Step Dots -->
+        <div id="stepDots" class="grid grid-cols-10 gap-1"></div>
+
+        <!-- Active Step Card -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <h2 id="stepTitle" class="text-sm font-semibold leading-snug"></h2>
+            <span id="stepActionBadge" class="shrink-0 px-2 py-0.5 rounded text-xs font-medium"></span>
+          </div>
+          <p id="stepSummary" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          <ul id="stepBullets" class="space-y-1.5 text-xs leading-relaxed list-disc pl-4"></ul>
+          <div id="stepTipBox" class="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs leading-relaxed">
+            <span class="font-semibold text-amber-500">1994 FXDWG 41mm Note: </span>
+            <span id="stepTipText"></span>
+          </div>
+        </div>
+
+        <!-- Selected Part Inspector -->
+        <div id="partInspector" class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Selected Component</span>
+            <span id="partBadge" class="px-2 py-0.5 rounded text-xs font-semibold"></span>
+          </div>
+          <div id="partName" class="text-sm font-semibold"></div>
+          <p id="partDesc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+          <div id="partSpec" class="text-xs font-mono bg-[var(--card)] border border-[var(--border)] rounded-lg p-2"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Parts List -->
+      <div id="panelParts" class="hidden flex-1 overflow-y-auto p-4 space-y-2">
+        <p class="text-xs text-[var(--muted-foreground)] pb-1">
+          Click any component to highlight and center it in the 3D view.
+        </p>
+        <div id="partsListContainer" class="space-y-1.5"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. 1994 FXDWG 41mm Showa Fork + Race Tech FEGV S3802 Data
+      // =========================================================
+      const PARTS = [
+        {
+          id: 'cap_bolt',
+          name: 'Top Cap Bolt (Fork Tube Cap)',
+          category: 'KEEP',
+          color: '#cbd5e1',
+          accent: '#94a3b8',
+          radius: 17,
+          height: 16,
+          baseY: -252,
+          explodeY: -365,
+          spec: 'Loosen ONLY after loosening upper triple-tree pinch bolt',
+          desc: 'Seals the top of the threaded fork tube plug on 41mm Wide Glide tubes. Unlike 39mm Dyna forks (which use a recessed snap ring), 1994 FXDWG 41mm forks use a threaded cap/plug assembly.'
+        },
+        {
+          id: 'tube_plug',
+          name: 'Threaded Fork Tube Plug + O-Ring',
+          category: 'REPLACE O-RING',
+          color: '#94a3b8',
+          accent: '#64748b',
+          radius: 18,
+          height: 22,
+          baseY: -232,
+          explodeY: -325,
+          spec: '41mm internal threads · Inspect/replace O-ring before reassembly',
+          desc: 'Threads directly into the top of the 41mm chrome fork tube and compresses the preload spacer washer stack. Always loosen the upper triple clamp pinch bolt before unscrewing so threads do not bind.'
+        },
+        {
+          id: 'washer_top',
+          name: 'Upper Preload Washer',
+          category: 'KEEP',
+          color: '#e2e8f0',
+          accent: '#94a3b8',
+          radius: 17,
+          height: 4,
+          baseY: -215,
+          explodeY: -286,
+          spec: 'Required between Fork Tube Plug and Preload Spacer',
+          desc: 'Distributes spring preload force evenly between the aluminum/steel tube plug and the preload spacer tube. Race Tech requires washers on BOTH ends of the spacer.'
+        },
+        {
+          id: 'spacer',
+          name: 'Preload Spacer Tube',
+          category: 'MODIFY / TRIM',
+          color: '#64748b',
+          accent: '#475569',
+          radius: 15,
+          height: 58,
+          baseY: -182,
+          explodeY: -242,
+          spec: 'Stock springs: shorten by Emulator height (~12–16 mm) | Progressive: custom cut for 15–25 mm preload',
+          desc: 'Sets static sag and front ride height. Adding the Race Tech FEGV S3802 Emulator raises the spring seat, so the spacer must be shortened/cut to restore proper preload.'
+        },
+        {
+          id: 'washer_mid',
+          name: 'Lower Preload Washer',
+          category: 'KEEP',
+          color: '#e2e8f0',
+          accent: '#94a3b8',
+          radius: 17,
+          height: 4,
+          baseY: -148,
+          explodeY: -190,
+          spec: 'Required between Preload Spacer and Main Fork Spring',
+          desc: 'Prevents the spacer tube from biting into the top coil of the main fork spring.'
+        },
+        {
+          id: 'main_spring',
+          name: 'Main Fork Spring',
+          category: 'KEEP / UPGRADE',
+          color: '#38bdf8',
+          accent: '#0284c7',
+          radius: 15.5,
+          height: 150,
+          baseY: -66,
+          explodeY: -96,
+          isSpring: true,
+          coils: 11,
+          spec: 'Large-OD end down against Gold Valve (if tapered) · Progressive or RT straight-rate recommended',
+          desc: 'Supports bike/rider weight. Sits directly on top of the Race Tech Gold Valve Emulator (FEGV S3802) and holds the emulator firmly seated on the damper rod.'
+        },
+        {
+          id: 'gold_valve',
+          name: 'Race Tech Gold Valve Emulator (FEGV S3802)',
+          category: 'NEW (ADD)',
+          color: '#f59e0b',
+          accent: '#d97706',
+          radius: 15.5,
+          height: 20,
+          baseY: 22,
+          explodeY: 24,
+          isGoldValve: true,
+          spec: 'FEGV S3802 (31.00 mm OD) · Emulator spring preload: 2–4 turns (default 3 turns) · Jam nut tight',
+          desc: 'Velocity-sensitive tunable compression valve. Sits squarely in the cupped top of the 41mm Showa damper rod, held down by the main spring. Low-speed oil bleeds through the orifice; high-speed hits blow open the gold valve plate.'
+        },
+        {
+          id: 'dust_seal',
+          name: '41mm Dust Wiper Seal',
+          category: 'REPLACE',
+          color: '#334155',
+          accent: '#1e293b',
+          radius: 25,
+          height: 12,
+          baseY: 46,
+          explodeY: 70,
+          hollow: true,
+          spec: '41mm Showa Dust Boot · Replace on rebuild',
+          desc: 'First line of defense keeping road grit, bugs, and water off the chrome stanchion and away from the main oil seal.'
+        },
+        {
+          id: 'retainer_clip',
+          name: 'Oil Seal Retaining Clip',
+          category: 'REPLACE / CHECK',
+          color: '#cbd5e1',
+          accent: '#64748b',
+          radius: 24,
+          height: 4,
+          baseY: 57,
+          explodeY: 94,
+          hollow: true,
+          spec: 'Seats in lower slider groove above the oil seal',
+          desc: 'Spring-steel retaining ring that locks the 41mm oil seal into the slider bore. Replace if corroded or bent during removal.'
+        },
+        {
+          id: 'oil_seal',
+          name: '41mm Fork Oil Seal',
+          category: 'REPLACE',
+          color: '#1e293b',
+          accent: '#0f172a',
+          radius: 25,
+          height: 11,
+          baseY: 66,
+          explodeY: 118,
+          hollow: true,
+          spec: '41×54×11 mm · Install with seal driver (garter spring side down / text up)',
+          desc: 'Seals fork oil between the chrome stanchion and lower slider. Worn/nicked lip is the #1 cause of fork oil leaks over bumps (like your left fork).'
+        },
+        {
+          id: 'seal_spacer',
+          name: 'Seal Spacer Washer',
+          category: 'KEEP',
+          color: '#cbd5e1',
+          accent: '#94a3b8',
+          radius: 24,
+          height: 4,
+          baseY: 75,
+          explodeY: 142,
+          hollow: true,
+          spec: 'Sits between Upper Guide Bushing and Oil Seal',
+          desc: 'Thick steel washer that separates the upper guide bushing from the rubber oil seal and transmits slide-hammer impact during teardown.'
+        },
+        {
+          id: 'upper_bushing',
+          name: 'Upper Guide Bushing (Slider Bushing)',
+          category: 'REPLACE',
+          color: '#b45309',
+          accent: '#78350f',
+          radius: 23.5,
+          height: 14,
+          baseY: 86,
+          explodeY: 168,
+          hollow: true,
+          spec: '41mm Teflon-coated guide bushing · Replace if Teflon is worn through to copper',
+          desc: 'Presses into the top of the lower slider. Guides the 41mm chrome tube smoothly and prevents metal-on-metal wear.'
+        },
+        {
+          id: 'stanchion',
+          name: '41mm Chrome Fork Tube (Stanchion) + Lower Bushing',
+          category: 'KEEP / INSPECT',
+          color: '#e2e8f0',
+          accent: '#94a3b8',
+          radius: 20.5,
+          height: 270,
+          baseY: -45,
+          explodeY: -35,
+          isStanchion: true,
+          spec: '41mm OD Hard Chrome · Check for rock chips/scratches · Lower slide bushing attached at bottom groove',
+          desc: 'The main upper structural tube clamped by the Wide Glide triple trees. Polish out any tiny burrs with 1500+ grit wet paper so new seals don’t tear.'
+        },
+        {
+          id: 'damper_rod',
+          name: '41mm Damper Tube (Rod) + Piston Ring + Rebound Spring',
+          category: 'MODIFY (DRILL)',
+          color: '#94a3b8',
+          accent: '#475569',
+          radius: 12,
+          height: 145,
+          baseY: 108,
+          explodeY: 235,
+          isDamperRod: true,
+          spec: 'Drill 8 mm (5/16") perpendicular holes spaced 10 mm apart above existing lower holes · DO NOT touch upper rebound hole',
+          desc: 'Controls rebound damping via its upper hole and piston ring. For Race Tech FEGV S3802, drill out the lower compression orifices to 8 mm (5/16") so oil flows freely up to the Gold Valve Emulator.'
+        },
+        {
+          id: 'oil_lock',
+          name: 'Oil Lock Piece (Bottoming Cup)',
+          category: 'KEEP',
+          color: '#cbd5e1',
+          accent: '#64748b',
+          radius: 15,
+          height: 22,
+          baseY: 186,
+          explodeY: 315,
+          spec: 'Sits at the bottom of the damper rod inside the slider bore',
+          desc: 'Creates a hydraulic cushion near full compression to prevent harsh metal-to-metal bottoming.'
+        },
+        {
+          id: 'slider',
+          name: '41mm Lower Fork Slider + Drain Screw',
+          category: 'KEEP / CLEAN',
+          color: '#64748b',
+          accent: '#334155',
+          radius: 28,
+          height: 190,
+          baseY: 132,
+          explodeY: 225,
+          isSlider: true,
+          spec: '41mm FXDWG Lower Leg · Flush sludge from bottom bore · 10.2 oz wet / 11.2 oz dry (or measure mm air gap)',
+          desc: 'Outer cast lower leg holding the axle, fender mounts, and brake caliper bracket. Clean thoroughly inside before fitting new bushings and seals.'
+        },
+        {
+          id: 'bottom_bolt',
+          name: 'Bottom Damper Allen Bolt + Copper Crush Washer',
+          category: 'REPLACE WASHER',
+          color: '#d97706',
+          accent: '#92400e',
+          radius: 8,
+          height: 16,
+          baseY: 232,
+          explodeY: 360,
+          spec: 'Use new copper crush washer + drop of Blue Loctite · Torque ~14–18 ft-lbs (19–24 Nm)',
+          desc: 'Threads into the bottom of the damper rod to anchor the fork internals to the lower slider.'
+        }
+      ];
+
+      const STEPS = [
+        {
+          title: '1. Support Bike & Remove 41mm Fork Legs',
+          badge: 'TEARDOWN',
+          badgeClass: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+          summary: 'Lift the FXDWG securely under the frame so the front wheel clears the floor. Remove caliper, fender, and front wheel before dropping the fork legs.',
+          bullets: [
+            'Crack loose the top cap bolt slightly ONLY AFTER loosening the upper triple-tree pinch bolt.',
+            'Unbolt the front brake caliper and hang it with wire (never let it dangle by the brake line).',
+            'Remove the front axle and 21" Wide Glide wheel, then loosen the lower triple-tree pinch bolts and slide each 41mm leg down.'
+          ],
+          tip: 'Unlike the 39mm forks in the Kruesi video, your 1994 FXDWG uses a threaded fork tube plug + cap bolt, and the upper tree pinches around those threads—always loosen the upper tree pinch bolt first.',
+          explode: 0,
+          focusPart: 'cap_bolt',
+          drilled: false,
+          oilLevel: 0,
+          offsets: {}
+        },
+        {
+          title: '2. Remove Cap Bolt, Threaded Plug & Main Spring',
+          badge: 'TEARDOWN',
+          badgeClass: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+          summary: 'Hold the fork tube in soft jaws, unscrew the top cap bolt and threaded tube plug, and lift out the preload spacer stack and main spring.',
+          bullets: [
+            'Keep downward palm pressure on the threaded plug on the final thread—the main spring is under preload.',
+            'Remove the top washer, preload spacer tube, bottom washer, and main fork spring.',
+            'Pull the spring out slowly with a twisting motion to let oil drip back into the tube.'
+          ],
+          tip: 'Verify there is a washer on BOTH ends of the spacer tube—Race Tech requires washers so the spacer never digs into the alloy plug or spring coil.',
+          explode: 22,
+          focusPart: 'tube_plug',
+          drilled: false,
+          oilLevel: 0,
+          offsets: { cap_bolt: -70, tube_plug: -55, washer_top: -45, spacer: -35, washer_mid: -25, main_spring: -15 }
+        },
+        {
+          title: '3. Drain Old Oil & Remove Bottom Damper Bolt',
+          badge: 'TEARDOWN',
+          badgeClass: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+          summary: 'Pump the fork upside down to drain old oil, then remove the bottom Allen damper bolt and copper crush washer.',
+          bullets: [
+            'Remove the lower slider drain screw (if fitted) and pump the tube 8–10 times over a drain pan.',
+            'Compress the fork leg (or use a quick burst with an impact gun) so spring/internal friction holds the damper rod from spinning.',
+            'Remove the bottom Allen bolt and discard the old copper crush washer.'
+          ],
+          tip: 'If the damper rod spins freely inside, temporarily drop the main spring and cap back in for friction while zipping the bottom Allen bolt out.',
+          explode: 18,
+          focusPart: 'bottom_bolt',
+          drilled: false,
+          oilLevel: 0,
+          offsets: { cap_bolt: -95, tube_plug: -85, washer_top: -75, spacer: -65, washer_mid: -55, main_spring: -45, bottom_bolt: 75 }
+        },
+        {
+          title: '4. Slide-Hammer Separation (Seals & Bushings)',
+          badge: 'TEARDOWN',
+          badgeClass: 'bg-sky-500/15 text-sky-400 border border-sky-500/30',
+          summary: 'Pop the dust wiper and seal retaining clip, then slide-hammer the chrome stanchion out of the lower slider.',
+          bullets: [
+            'Pry up the 41mm dust wiper carefully without nicking the chrome tube.',
+            'Use a small pick to pop out the oil seal retaining clip from the slider groove.',
+            'Pull the stanchion sharply outward 3–5 times—the lower slide bushing will drive out the upper guide bushing, spacer washer, and oil seal together.'
+          ],
+          tip: 'Once separated, slide the damper rod, rebound spring, and oil lock piece out of the bottom of the chrome tube.',
+          explode: 68,
+          focusPart: 'oil_seal',
+          drilled: false,
+          oilLevel: 0,
+          offsets: {}
+        },
+        {
+          title: '5. Inspect & Clean All 41mm Internals',
+          badge: 'INSPECT',
+          badgeClass: 'bg-purple-500/15 text-purple-400 border border-purple-500/30',
+          summary: 'Clean all sludge from the lower slider and damper rod, and inspect wear items—especially on your leaking left leg.',
+          bullets: [
+            'Check the 41mm chrome stanchion for stone chips or vertical scratches; polish minor marks with 1500–2000 grit wet sandpaper.',
+            'Inspect Teflon coating on both upper and lower bushings—replace both if gray Teflon is worn through to copper.',
+            'Clean the oil lock piece and flush the bottom of the slider with brake/parts cleaner.'
+          ],
+          tip: 'Your Workdoc noted the left fork leaks over big bumps: fresh 41mm oil seals + upper/lower bushings + clean chrome will cure that.',
+          explode: 85,
+          focusPart: 'stanchion',
+          drilled: false,
+          oilLevel: 0,
+          offsets: {}
+        },
+        {
+          title: '6. Modify Damper Rod for FEGV S3802 (Drill Holes)',
+          badge: 'MODIFY',
+          badgeClass: 'bg-amber-500/15 text-amber-500 border border-amber-500/30',
+          summary: 'Enlarge and add lower compression holes in the damper rod so it no longer restricts compression flow—forcing the Gold Valve to do the valving.',
+          bullets: [
+            '41mm Showa damper rods (>17 mm OD): drill 8 mm (5/16") holes above the existing lower compression holes.',
+            'Space new pairs ~10 mm (7/16") apart lengthwise, rotating 90° (perpendicular) per pair to preserve rod strength.',
+            'Chamfer and deburr inside & outside of every drilled hole, and thoroughly wash out all metal shavings.',
+            'CRITICAL: Do NOT drill or enlarge the small upper rebound hole—leave its sharp edge untouched.'
+          ],
+          tip: 'Why drill? Without drilling, the stock damper rod holes still choke oil flow and defeat the Gold Valve Emulator on high-speed bumps.',
+          explode: 92,
+          focusPart: 'damper_rod',
+          drilled: true,
+          oilLevel: 0,
+          offsets: { damper_rod: 0 }
+        },
+        {
+          title: '7. Reassemble Bushings, New Seals & Damper Bolt',
+          badge: 'REBUILD',
+          badgeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+          summary: 'Reinstall the damper rod and oil lock piece into the stanchion, seat into the slider, and drive in fresh bushings and 41mm seals.',
+          bullets: [
+            'Drop the damper rod (with rebound spring & piston ring) down through the chrome stanchion; place the oil lock piece on the bottom end.',
+            'Slide the stanchion into the clean slider and install the bottom Allen bolt with a NEW copper crush washer + Blue Loctite (torque ~14–18 ft-lbs / 19–24 Nm).',
+            'Lubricate the new oil seal lip with fork oil, wrap tube top with tape/baggie to protect the seal, and drive the upper bushing, washer, and oil seal home.',
+            'Snap the retaining clip into its groove and seat the new dust wiper.'
+          ],
+          tip: 'Double-check that the retaining clip clicks fully into the slider groove all the way around before pressing the dust boot down.',
+          explode: 32,
+          focusPart: 'upper_bushing',
+          drilled: true,
+          oilLevel: 0,
+          offsets: {}
+        },
+        {
+          title: '8. Tune & Drop In Race Tech FEGV S3802 Gold Valve',
+          badge: 'GOLD VALVE',
+          badgeClass: 'bg-amber-500/15 text-amber-500 border border-amber-500/30',
+          summary: 'Set the Gold Valve Emulator’s spring preload, lock the jam nut, verify fitment, and drop it squarely onto the top of the damper rod.',
+          bullets: [
+            'Adjust the Emulator valve spring preload screw to 2–4 turns from zero (3 turns is the classic street baseline; tighten jam nut securely).',
+            'Verify the 31.00 mm FEGV S3802 step seats cleanly into the cupped top of the 41mm damper rod with zero blow-by.',
+            'With the fork held upright, drop the Gold Valve Emulator down the chrome tube (valve plate / spring facing UP) until it rests on the damper rod.'
+          ],
+          tip: 'Higher emulator spring preload = firmer high-speed compression; lower preload = plusher over sharp square-edged bumps. Use a magnet or grabber if you ever pull it back out to tune.',
+          explode: 48,
+          focusPart: 'gold_valve',
+          drilled: true,
+          oilLevel: 0,
+          offsets: { cap_bolt: -110, tube_plug: -100, washer_top: -90, spacer: -80, washer_mid: -70, main_spring: -60 }
+        },
+        {
+          title: '9. Fill Fork Oil, Bleed Air & Set Oil Level',
+          badge: 'FLUID & BLEED',
+          badgeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+          summary: 'Pour in fork oil (15W or 20W), pump slowly to purge all trapped air, and set the exact air gap with springs OUT and Gold Valve IN.',
+          bullets: [
+            'Remember: Fork oil viscosity now tunes REBOUND damping (Gold Valve tunes compression). 15W is a great starting point; 20W slows rebound further.',
+            'Pour in ~10–11 oz per leg and pump the stanchion slowly 10–15 strokes until air bubbles stop and resistance feels smooth.',
+            'Compress the fork completely (bottomed out), with Gold Valve IN and main spring OUT, and set oil level by measuring distance from the top of the tube (typically ~110–130 mm / ~4.5–5.0" air gap; match both legs identically).'
+          ],
+          tip: 'Measuring air gap from the top of the collapsed tube (with Gold Valve in, spring out) is far more accurate than pouring by ounce volume alone.',
+          explode: 24,
+          focusPart: 'stanchion',
+          drilled: true,
+          oilLevel: 0.62,
+          offsets: { cap_bolt: -115, tube_plug: -105, washer_top: -95, spacer: -85, washer_mid: -75, main_spring: -65 }
+        },
+        {
+          title: '10. Set Spring Spacer, Cap Plug & Reinstall on Bike',
+          badge: 'FINAL ASSEMBLY',
+          badgeClass: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+          summary: 'Install the main spring, trimmed/custom preload spacer with washers on both ends, and torque the threaded plug & triple trees.',
+          bullets: [
+            'Extend the fork tube fully and drop the main spring in (if one end has a larger OD, put the larger end down against the Gold Valve).',
+            'Place Lower Washer → Preload Spacer → Upper Washer, then check preload against the threaded plug (target ~15–25 mm rider sag/preload).',
+            'Thread the fork plug + O-ring in, reinstall legs into Wide Glide triple trees, torque lower pinch bolts, then torque cap bolt, then upper pinch bolt.'
+          ],
+          tip: 'Use the Stock vs. Progressive Spring toggle at the top to see how the spacer length changes—stock spacers must be shortened by the Emulator’s height (~12–16 mm).',
+          explode: 0,
+          focusPart: 'spacer',
+          drilled: true,
+          oilLevel: 0.45,
+          offsets: {}
+        }
+      ];
+
+      // =========================================================
+      // 2. State
+      // =========================================================
+      const state = {
+        stepIndex: 0,
+        explode: 0.25,
+        targetExplode: 0.25,
+        yaw: 0.42,
+        pitch: 0.22,
+        zoom: 1.0,
+        cutaway: true,
+        springType: 'progressive', // 'stock' | 'progressive'
+        flowActive: false,
+        flowMode: 'gold', // 'stock' | 'gold'
+        drilled: false,
+        oilLevel: 0,
+        selectedPartId: 'gold_valve',
+        autoPlay: false,
+        autoTimer: null,
+        animTime: 0,
+        partScreenBoxes: []
+      };
+
+      // =========================================================
+      // 3. DOM References
+      // =========================================================
+      const canvas = document.getElementById('forkCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const explodeSlider = document.getElementById('explodeSlider');
+      const explodeVal = document.getElementById('explodeVal');
+      const badgeStep = document.getElementById('badgeStep');
+      const badgeFlowMode = document.getElementById('badgeFlowMode');
+      const flowCompareWrap = document.getElementById('flowCompareWrap');
+
+      const btnSpringStock = document.getElementById('btnSpringStock');
+      const btnSpringProg = document.getElementById('btnSpringProg');
+      const btnCutaway = document.getElementById('btnCutaway');
+      const btnFlow = document.getElementById('btnFlow');
+      const btnFlowStock = document.getElementById('btnFlowStock');
+      const btnFlowGold = document.getElementById('btnFlowGold');
+
+      const tabSteps = document.getElementById('tabSteps');
+      const tabParts = document.getElementById('tabParts');
+      const panelSteps = document.getElementById('panelSteps');
+      const panelParts = document.getElementById('panelParts');
+
+      const stepDots = document.getElementById('stepDots');
+      const stepTitle = document.getElementById('stepTitle');
+      const stepActionBadge = document.getElementById('stepActionBadge');
+      const stepSummary = document.getElementById('stepSummary');
+      const stepBullets = document.getElementById('stepBullets');
+      const stepTipText = document.getElementById('stepTipText');
+
+      const partBadge = document.getElementById('partBadge');
+      const partName = document.getElementById('partName');
+      const partDesc = document.getElementById('partDesc');
+      const partSpec = document.getElementById('partSpec');
+      const partsListContainer = document.getElementById('partsListContainer');
+
+      const btnPrevStep = document.getElementById('btnPrevStep');
+      const btnNextStep = document.getElementById('btnNextStep');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+
+      // =========================================================
+      // 4. UI Updates
+      // =========================================================
+      function getCategoryBadgeClass(cat) {
+        if (cat.includes('NEW')) return 'bg-amber-500/20 text-amber-500 border border-amber-500/40';
+        if (cat.includes('MODIFY') || cat.includes('DRILL')) return 'bg-orange-500/20 text-orange-400 border border-orange-500/40';
+        if (cat.includes('REPLACE')) return 'bg-rose-500/20 text-rose-400 border border-rose-500/40';
+        return 'bg-slate-500/20 text-slate-300 border border-slate-500/30';
+      }
+
+      function updateSpringButtons() {
+        const isStock = state.springType === 'stock';
+        btnSpringStock.className = isStock
+          ? 'px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        btnSpringProg.className = !isStock
+          ? 'px-2.5 py-1 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'px-2.5 py-1 rounded-md font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+
+        // Update spacer & main_spring description dynamically
+        const spacer = PARTS.find(p => p.id === 'spacer');
+        const spring = PARTS.find(p => p.id === 'main_spring');
+        if (isStock) {
+          spacer.height = 44;
+          spacer.spec = 'Stock spacer shortened by ~12–16 mm (Emulator height) to keep factory preload';
+          spring.color = '#94a3b8';
+          spring.accent = '#64748b';
+          spring.spec = 'Stock OEM 41mm Spring · Shorten stock spacer to compensate for FEGV S3802 height';
+        } else {
+          spacer.height = 66;
+          spacer.spec = 'Custom PVC/steel spacer cut to achieve 15–25 mm rider preload with Progressive/RT springs';
+          spring.color = '#38bdf8';
+          spring.accent = '#0284c7';
+          spring.spec = 'Progressive / Race Tech Spring · Large-OD end down on Gold Valve · Custom spacer for 15–25 mm sag';
+        }
+        renderInspector();
+      }
+
+      function updateFlowButtons() {
+        btnFlow.textContent = state.flowActive ? 'Oil Flow: ON' : 'Oil Flow: OFF';
+        btnFlow.className = state.flowActive
+          ? 'px-2.5 py-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 text-sky-400 font-semibold transition-colors'
+          : 'px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-medium transition-colors';
+        flowCompareWrap.classList.toggle('hidden', !state.flowActive);
+        badgeFlowMode.classList.toggle('hidden', !state.flowActive);
+
+        btnFlowStock.className = state.flowMode === 'stock'
+          ? 'px-2 py-0.5 rounded font-semibold bg-rose-500/20 text-rose-400'
+          : 'px-2 py-0.5 rounded font-medium text-[var(--muted-foreground)]';
+        btnFlowGold.className = state.flowMode === 'gold'
+          ? 'px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-500'
+          : 'px-2 py-0.5 rounded font-medium text-[var(--muted-foreground)]';
+      }
+
+      function renderStep() {
+        const s = STEPS[state.stepIndex];
+        badgeStep.textContent = `Step ${state.stepIndex + 1} / ${STEPS.length}`;
+        stepTitle.textContent = s.title;
+        stepActionBadge.textContent = s.badge;
+        stepActionBadge.className = `shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${s.badgeClass}`;
+        stepSummary.textContent = s.summary;
+        stepBullets.innerHTML = s.bullets.map(b => `<li>${b}</li>`).join('');
+        stepTipText.textContent = s.tip;
+
+        state.targetExplode = s.explode / 100;
+        explodeSlider.value = s.explode;
+        explodeVal.textContent = `${s.explode}%`;
+        state.drilled = s.drilled;
+        state.oilLevel = s.oilLevel;
+        if (s.focusPart) {
+          state.selectedPartId = s.focusPart;
+        }
+
+        btnPrevStep.disabled = state.stepIndex === 0;
+        btnNextStep.disabled = state.stepIndex === STEPS.length - 1;
+
+        // Update dots
+        stepDots.innerHTML = STEPS.map((_, idx) => {
+          const active = idx === state.stepIndex;
+          return `<button data-step="${idx}" class="h-2 rounded-full transition-all ${active ? 'bg-[var(--primary)]' : 'bg-[var(--border)] hover:bg-[var(--muted-foreground)]'}" title="Step ${idx + 1}"></button>`;
+        }).join('');
+
+        stepDots.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            stopAutoPlay();
+            state.stepIndex = Number(btn.dataset.step);
+            renderStep();
+          });
+        });
+
+        renderInspector();
+      }
+
+      function renderInspector() {
+        const p = PARTS.find(x => x.id === state.selectedPartId) || PARTS[0];
+        partName.textContent = p.name;
+        partDesc.textContent = p.desc;
+        partSpec.textContent = p.spec;
+        partBadge.textContent = p.category;
+        partBadge.className = `px-2 py-0.5 rounded text-xs font-semibold ${getCategoryBadgeClass(p.category)}`;
+
+        // Highlight in parts list
+        partsListContainer.querySelectorAll('[data-part-id]').forEach(el => {
+          const active = el.dataset.partId === p.id;
+          el.className = active
+            ? 'w-full text-left p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--primary)]/10 transition-colors'
+            : 'w-full text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/50 transition-colors';
+        });
+      }
+
+      function buildPartsList() {
+        partsListContainer.innerHTML = PARTS.map(p => `
+          <button data-part-id="${p.id}" class="w-full text-left p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold">${p.name}</span>
+              <span class="shrink-0 px-1.5 py-0.5 rounded text-[11px] font-semibold ${getCategoryBadgeClass(p.category)}">${p.category}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-1 truncate">${p.spec}</div>
+          </button>
+        `).join('');
+
+        partsListContainer.querySelectorAll('[data-part-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedPartId = btn.dataset.partId;
+            renderInspector();
+          });
+        });
+      }
+
+      function stopAutoPlay() {
+        state.autoPlay = false;
+        if (state.autoTimer) clearInterval(state.autoTimer);
+        state.autoTimer = null;
+        btnPlayPause.textContent = '▶ Auto-Play';
+      }
+
+      // =========================================================
+      // 5. Custom 3D Projection & Shaded Canvas Renderer
+      // =========================================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function project3D(x, y, z, w, h) {
+        const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+        // Rotate around Y (yaw)
+        const x1 = x * cy - z * sy;
+        const z1 = x * sy + z * cy;
+        // Rotate around X (pitch)
+        const y2 = y * cp - z1 * sp;
+        const z2 = y * sp + z1 * cp;
+
+        const fov = 760 * state.zoom;
+        const dist = 700;
+        const scale = fov / (dist + z2);
+        return {
+          x: w * 0.5 + x1 * scale,
+          y: h * 0.52 + y2 * scale,
+          z: z2,
+          scale
+        };
+      }
+
+      function isLightTheme() {
+        return document.documentElement.classList.contains('light');
+      }
+
+      function hexToRgb(hex) {
+        const h = hex.replace('#', '');
+        const n = parseInt(h, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function shadeColor(hex, factor, alpha = 1) {
+        const [r, g, b] = hexToRgb(hex);
+        const rr = Math.min(255, Math.max(0, Math.round(r * factor)));
+        const gg = Math.min(255, Math.max(0, Math.round(g * factor)));
+        const bb = Math.min(255, Math.max(0, Math.round(b * factor)));
+        return `rgba(${rr},${gg},${bb},${alpha})`;
+      }
+
+      function drawCylinder3D(cx, cy, cz, r, h, color, accent, options = {}) {
+        const w = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        const segs = options.segs || 24;
+        const alpha = options.alpha ?? 1;
+        const cutaway = options.cutaway ?? false;
+        const selected = options.selected ?? false;
+
+        const yTop = cy - h * 0.5;
+        const yBot = cy + h * 0.5;
+
+        const maxAngle = cutaway ? Math.PI * 1.35 : Math.PI * 2;
+        const startAngle = cutaway ? -Math.PI * 0.25 : 0;
+
+        const quads = [];
+        for (let i = 0; i < segs; i++) {
+          const a0 = startAngle + (i / segs) * maxAngle;
+          const a1 = startAngle + ((i + 1) / segs) * maxAngle;
+          const midA = (a0 + a1) * 0.5;
+
+          const x0 = cx + Math.cos(a0) * r;
+          const z0 = cz + Math.sin(a0) * r;
+          const x1 = cx + Math.cos(a1) * r;
+          const z1 = cz + Math.sin(a1) * r;
+
+          const p0t = project3D(x0, yTop, z0, w, ch);
+          const p1t = project3D(x1, yTop, z1, w, ch);
+          const p1b = project3D(x1, yBot, z1, w, ch);
+          const p0b = project3D(x0, yBot, z0, w, ch);
+
+          // Lighting dot product with light direction (-0.55, -0.3, -0.78)
+          const nx = Math.cos(midA + state.yaw);
+          const nz = Math.sin(midA + state.yaw);
+          const light = 0.55 + 0.45 * Math.max(-0.4, nx * -0.55 + nz * -0.75);
+
+          quads.push({
+            pts: [p0t, p1t, p1b, p0b],
+            z: (p0t.z + p1t.z + p1b.z + p0b.z) * 0.25,
+            light
+          });
+        }
+
+        quads.sort((a, b) => b.z - a.z);
+
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const q of quads) {
+          ctx.beginPath();
+          ctx.moveTo(q.pts[0].x, q.pts[0].y);
+          for (let k = 1; k < 4; k++) ctx.lineTo(q.pts[k].x, q.pts[k].y);
+          ctx.closePath();
+          ctx.fillStyle = shadeColor(color, q.light, alpha);
+          ctx.fill();
+          if (selected) {
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
+          for (const pt of q.pts) {
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          }
+        }
+
+        // Top & bottom rims
+        if (!cutaway && alpha > 0.4) {
+          const topPts = [];
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            topPts.push(project3D(cx + Math.cos(a) * r, yTop, cz + Math.sin(a) * r, w, ch));
+          }
+          ctx.beginPath();
+          ctx.moveTo(topPts[0].x, topPts[0].y);
+          for (let i = 1; i < topPts.length; i++) ctx.lineTo(topPts[i].x, topPts[i].y);
+          ctx.closePath();
+          ctx.fillStyle = shadeColor(accent, 1.05, alpha);
+          ctx.fill();
+          if (selected) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+
+        return { minX, maxX, minY, maxY };
+      }
+
+      function drawSpring3D(cx, cy, cz, r, h, coils, color, selected) {
+        const w = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        const steps = coils * 16;
+        const pts = [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const a = t * coils * Math.PI * 2;
+          const x = cx + Math.cos(a) * r;
+          const z = cz + Math.sin(a) * r;
+          const y = cy - h * 0.5 + t * h;
+          const p = project3D(x, y, z, w, ch);
+          pts.push(p);
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i], p1 = pts[i + 1];
+          const depthFactor = p0.z < 0 ? 1.15 : 0.72;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = selected ? '#f59e0b' : shadeColor(color, depthFactor, 0.96);
+          ctx.lineWidth = Math.max(2, 4.2 * p0.scale);
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        return { minX, maxX, minY, maxY };
+      }
+
+      function drawDamperHoles(cx, cy, cz, r, h, drilled) {
+        const w = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+
+        // Upper rebound hole (always small, untouched!)
+        const rebY = cy - h * 0.34;
+        const rebP = project3D(cx + r, rebY, cz, w, ch);
+        ctx.beginPath();
+        ctx.arc(rebP.x, rebP.y, Math.max(2, 2.8 * rebP.scale), 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Lower compression holes
+        const holes = [
+          { y: cy + h * 0.28, angle: 0.3, rHole: drilled ? 5.2 : 2.6, isNew: false },
+          { y: cy + h * 0.28, angle: 0.3 + Math.PI, rHole: drilled ? 5.2 : 2.6, isNew: false }
+        ];
+
+        if (drilled) {
+          holes.push(
+            { y: cy + h * 0.16, angle: 0.3 + Math.PI * 0.5, rHole: 5.2, isNew: true },
+            { y: cy + h * 0.16, angle: 0.3 + Math.PI * 1.5, rHole: 5.2, isNew: true },
+            { y: cy + h * 0.04, angle: 0.3, rHole: 5.2, isNew: true },
+            { y: cy + h * 0.04, angle: 0.3 + Math.PI, rHole: 5.2, isNew: true }
+          );
+        }
+
+        for (const hole of holes) {
+          const hx = cx + Math.cos(hole.angle) * (r + 0.5);
+          const hz = cz + Math.sin(hole.angle) * (r + 0.5);
+          const p = project3D(hx, hole.y, hz, w, ch);
+          const rad = Math.max(2.5, hole.rHole * p.scale);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          ctx.fillStyle = '#020617';
+          ctx.fill();
+          ctx.strokeStyle = hole.isNew ? '#f59e0b' : '#cbd5e1';
+          ctx.lineWidth = hole.isNew ? 1.8 : 1;
+          ctx.stroke();
+        }
+      }
+
+      function drawOilFlowArrows(damperY) {
+        const w = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        const isGold = state.flowMode === 'gold';
+        const t = (state.animTime * (isGold ? 1.4 : 0.6)) % 1;
+
+        for (let i = 0; i < 6; i++) {
+          const phase = (t + i / 6) % 1;
+          const y = damperY + 55 - phase * 115;
+          const spread = (i % 2 === 0 ? -1 : 1) * (phase > 0.55 && isGold ? 12 : 5);
+          const p = project3D(spread, y, 6, w, ch);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isGold ? 4 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = isGold ? 'rgba(56, 189, 248, 0.92)' : 'rgba(244, 63, 94, 0.9)';
+          ctx.fill();
+        }
+
+        // Caption inside canvas
+        ctx.save();
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = isGold ? '#38bdf8' : '#fb7185';
+        const label = isGold
+          ? '8 mm drilled holes + Gold Valve plate opens progressively with speed'
+          : 'Small stock holes choke high-speed oil flow → harsh spike';
+        ctx.fillText(label, 14, ch - 14);
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const w = canvas.clientWidth;
+        const ch = canvas.clientHeight;
+        if (!w || !ch) return;
+
+        // Smoothly interpolate explode
+        state.explode += (state.targetExplode - state.explode) * 0.14;
+        state.animTime += 0.016;
+
+        ctx.clearRect(0, 0, w, ch);
+
+        // Subtle radial background
+        const light = isLightTheme();
+        const grad = ctx.createRadialGradient(w * 0.5, ch * 0.45, 20, w * 0.5, ch * 0.5, Math.max(w, ch) * 0.7);
+        if (light) {
+          grad.addColorStop(0, '#f8fafc');
+          grad.addColorStop(1, '#e2e8f0');
+        } else {
+          grad.addColorStop(0, '#1e293b');
+          grad.addColorStop(1, '#090d16');
+        }
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, ch);
+
+        const stepOffsets = STEPS[state.stepIndex].offsets || {};
+        const computed = PARTS.map(p => {
+          const offset = stepOffsets[p.id] || 0;
+          const y = p.baseY + (p.explodeY - p.baseY) * state.explode + offset;
+          const proj = project3D(0, y, 0, w, ch);
+          return { part: p, y, z: proj.z };
+        });
+
+        // Sort back-to-front by Z, with outer translucent parts drawn after inner parts if cutaway
+        computed.sort((a, b) => {
+          const aOuter = (a.part.isSlider || a.part.isStanchion) ? 1 : 0;
+          const bOuter = (b.part.isSlider || b.part.isStanchion) ? 1 : 0;
+          if (state.cutaway && aOuter !== bOuter) return aOuter - bOuter;
+          return b.z - a.z;
+        });
+
+        state.partScreenBoxes = [];
+        let damperScreenY = 100;
+
+        for (const item of computed) {
+          const p = item.part;
+          const selected = p.id === state.selectedPartId;
+          let box = null;
+
+          if (p.isSpring) {
+            box = drawSpring3D(0, item.y, 0, p.radius, p.height, p.coils, p.color, selected);
+          } else if (p.isGoldValve) {
+            // Gold Valve Emulator body + top valve plate + preload nut
+            const b1 = drawCylinder3D(0, item.y + 4, 0, p.radius, 12, '#f59e0b', '#b45309', { selected });
+            drawCylinder3D(0, item.y - 4, 0, p.radius * 0.72, 6, '#fbbf24', '#d97706', { selected });
+            drawCylinder3D(0, item.y - 9, 0, 5, 6, '#cbd5e1', '#64748b', { selected });
+            box = b1;
+          } else if (p.isSlider) {
+            box = drawCylinder3D(0, item.y, 0, p.radius, p.height, p.color, p.accent, {
+              alpha: state.cutaway ? 0.42 : 0.96,
+              cutaway: state.cutaway,
+              selected
+            });
+            // Draw oil level if active
+            if (state.oilLevel > 0) {
+              const oilH = 120 * state.oilLevel;
+              drawCylinder3D(0, item.y + (p.height * 0.5 - oilH * 0.5) - 10, 0, p.radius - 4, oilH, '#38bdf8', '#0284c7', {
+                alpha: 0.32
+              });
+            }
+          } else if (p.isStanchion) {
+            box = drawCylinder3D(0, item.y, 0, p.radius, p.height, p.color, p.accent, {
+              alpha: state.cutaway ? 0.34 : 0.94,
+              cutaway: state.cutaway,
+              selected
+            });
+            // Lower slide bushing ring at bottom of stanchion
+            drawCylinder3D(0, item.y + p.height * 0.5 - 10, 0, p.radius + 1.5, 14, '#b45309', '#78350f', { selected });
+          } else if (p.isDamperRod) {
+            damperScreenY = item.y;
+            box = drawCylinder3D(0, item.y, 0, p.radius, p.height, p.color, p.accent, { selected });
+            // Damper piston ring at top
+            drawCylinder3D(0, item.y - p.height * 0.5 + 8, 0, p.radius + 2.2, 5, '#1e293b', '#0f172a', { selected });
+            drawDamperHoles(0, item.y, 0, p.radius, p.height, state.drilled);
+          } else {
+            box = drawCylinder3D(0, item.y, 0, p.radius, p.height, p.color, p.accent, { selected });
+          }
+
+          if (box) {
+            state.partScreenBoxes.push({ id: p.id, name: p.name, ...box });
+          }
+        }
+
+        // Callout label for currently selected part
+        const selBox = state.partScreenBoxes.find(b => b.id === state.selectedPartId);
+        if (selBox) {
+          const lx = Math.min(w - 190, Math.max(12, selBox.maxX + 14));
+          const ly = Math.min(ch - 36, Math.max(54, (selBox.minY + selBox.maxY) * 0.5));
+          ctx.save();
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo((selBox.minX + selBox.maxX) * 0.5, (selBox.minY + selBox.maxY) * 0.5);
+          ctx.lineTo(lx, ly);
+          ctx.stroke();
+
+          ctx.font = '600 12px sans-serif';
+          const textW = ctx.measureText(selBox.name).width;
+          ctx.fillStyle = light ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.92)';
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+          ctx.beginPath();
+          ctx.roundRect(lx, ly - 13, Math.min(w - lx - 8, textW + 16), 26, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = light ? '#0f172a' : '#f8fafc';
+          ctx.fillText(selBox.name, lx + 8, ly + 4);
+          ctx.restore();
+        }
+
+        if (state.flowActive) {
+          drawOilFlowArrows(damperScreenY);
+        }
+
+        requestAnimationFrame(renderScene);
+      }
+
+      // =========================================================
+      // 6. Pointer & UI Event Bindings
+      // =========================================================
+      let dragging = false;
+      let moved = false;
+      let lastX = 0, lastY = 0;
+
+      canvas.addEventListener('pointerdown', e => {
+        dragging = true;
+        moved = false;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
+        state.yaw += dx * 0.008;
+        state.pitch = Math.max(-1.1, Math.min(1.1, state.pitch + dy * 0.008));
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      canvas.addEventListener('pointerup', e => {
+        if (!moved) {
+          const rect = canvas.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+          // Hit-test topmost/smallest matching box
+          for (let i = state.partScreenBoxes.length - 1; i >= 0; i--) {
+            const b = state.partScreenBoxes[i];
+            if (px >= b.minX - 6 && px <= b.maxX + 6 && py >= b.minY - 4 && py <= b.maxY + 4) {
+              state.selectedPartId = b.id;
+              renderInspector();
+              break;
+            }
+          }
+        }
+        dragging = false;
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.zoom = Math.max(0.55, Math.min(2.1, state.zoom - e.deltaY * 0.001));
+      }, { passive: false });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        state.zoom = Math.min(2.1, state.zoom + 0.15);
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        state.zoom = Math.max(0.55, state.zoom - 0.15);
+      });
+      document.getElementById('btnResetCam').addEventListener('click', () => {
+        state.yaw = 0.42;
+        state.pitch = 0.22;
+        state.zoom = 1.0;
+      });
+
+      explodeSlider.addEventListener('input', () => {
+        stopAutoPlay();
+        const v = Number(explodeSlider.value);
+        state.targetExplode = v / 100;
+        explodeVal.textContent = `${v}%`;
+      });
+
+      btnSpringStock.addEventListener('click', () => {
+        state.springType = 'stock';
+        updateSpringButtons();
+      });
+      btnSpringProg.addEventListener('click', () => {
+        state.springType = 'progressive';
+        updateSpringButtons();
+      });
+
+      btnCutaway.addEventListener('click', () => {
+        state.cutaway = !state.cutaway;
+        btnCutaway.textContent = state.cutaway ? 'Cutaway: ON' : 'Cutaway: OFF';
+      });
+
+      btnFlow.addEventListener('click', () => {
+        state.flowActive = !state.flowActive;
+        updateFlowButtons();
+      });
+      btnFlowStock.addEventListener('click', () => {
+        state.flowMode = 'stock';
+        state.drilled = false;
+        updateFlowButtons();
+      });
+      btnFlowGold.addEventListener('click', () => {
+        state.flowMode = 'gold';
+        state.drilled = true;
+        updateFlowButtons();
+      });
+
+      tabSteps.addEventListener('click', () => {
+        tabSteps.className = 'pb-2.5 border-b-2 border-[var(--primary)] text-[var(--foreground)]';
+        tabParts.className = 'pb-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        panelSteps.classList.remove('hidden');
+        panelParts.classList.add('hidden');
+      });
+      tabParts.addEventListener('click', () => {
+        tabParts.className = 'pb-2.5 border-b-2 border-[var(--primary)] text-[var(--foreground)]';
+        tabSteps.className = 'pb-2.5 border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        panelParts.classList.remove('hidden');
+        panelSteps.classList.add('hidden');
+      });
+
+      btnPrevStep.addEventListener('click', () => {
+        stopAutoPlay();
+        if (state.stepIndex > 0) {
+          state.stepIndex--;
+          renderStep();
+        }
+      });
+      btnNextStep.addEventListener('click', () => {
+        stopAutoPlay();
+        if (state.stepIndex < STEPS.length - 1) {
+          state.stepIndex++;
+          renderStep();
+        }
+      });
+      btnPlayPause.addEventListener('click', () => {
+        if (state.autoPlay) {
+          stopAutoPlay();
+          return;
+        }
+        state.autoPlay = true;
+        btnPlayPause.textContent = '⏸ Pause';
+        state.autoTimer = setInterval(() => {
+          state.stepIndex = (state.stepIndex + 1) % STEPS.length;
+          renderStep();
+        }, 4200);
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('themechange', () => {});
+
+      // Init
+      buildPartsList();
+      updateSpringButtons();
+      updateFlowButtons();
+      renderStep();
+      resizeCanvas();
+      requestAnimationFrame(renderScene);
+    })();
+  </script>
+</body>
+</html>
